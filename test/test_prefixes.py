@@ -1,9 +1,8 @@
 from typing import no_type_check
 
 import pytest
-from httpx2 import HTTPError
 
-from habanero import Crossref
+from habanero import Crossref, RequestError
 
 cr = Crossref()
 
@@ -51,7 +50,7 @@ def test_prefixes_field_queries():
 @pytest.mark.vcr
 def test_prefixes_query_filters_not_allowed_with_dois():
     """prefixes - param: kwargs - query filters not allowed on prefixes/prefix/ route"""
-    with pytest.raises(HTTPError):
+    with pytest.raises(RequestError):
         cr.prefixes(ids="10.1371", query_editor="cooper")
 
 

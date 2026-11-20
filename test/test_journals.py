@@ -1,7 +1,6 @@
 from typing import no_type_check
 
 import pytest
-from httpx2 import HTTPError
 
 from habanero import Crossref, exceptions
 
@@ -95,7 +94,7 @@ def test_journals_field_queries():
 
 @pytest.mark.vcr
 def test_journals_field_queries_not_allowed_with_dois():
-    with pytest.raises(HTTPError):
+    with pytest.raises(exceptions.RequestError):
         cr.journals(ids="2167-8359", query_bibliographic="fish")
 
 

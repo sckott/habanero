@@ -1,7 +1,6 @@
 from typing import no_type_check
 
 import pytest
-from httpx2 import HTTPError
 
 from habanero import Crossref, exceptions
 
@@ -52,7 +51,7 @@ def test_members_field_queries():
 @pytest.mark.vcr
 def test_members_query_filters_not_allowed_with_dois():
     """members - param: kwargs - query filters not allowed on works/memberid/ route"""
-    with pytest.raises(HTTPError):
+    with pytest.raises(exceptions.RequestError):
         cr.members(ids=98, query_author="carl boettiger")
 
 

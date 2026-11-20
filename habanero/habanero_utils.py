@@ -55,7 +55,7 @@ def check_unknown_kwargs(kwargs: dict) -> None:
 
 
 def check_json(x: httpx2.Response) -> None:
-    ctype = x.headers["Content-Type"]
+    ctype = x.headers.get("Content-Type", "")
     matched = re.match("application/json", ctype)
     if matched is None:
         scode = x.status_code
@@ -73,17 +73,15 @@ def is_json(x: httpx2.Response) -> bool:
 
 
 def parse_json_err(x: httpx2.Response) -> str:
-    msg = x.json()["message"]
+    data = x.json()
+    msg = data.get("message") if isinstance(data, dict) else None
     if isinstance(msg, str):
         return msg
-    else:
-        failed_parse_msg = "failed to parse error message"
-        try:
-            msg = msg[0]["message"]
-        except TypeError:
-            msg = failed_parse_msg
-
-        return msg
+    if isinstance(msg, list) and msg and isinstance(msg[0], dict):
+        detail = msg[0].get("message")
+        if isinstance(detail, str):
+            return detail
+    return "failed to parse error message"
 
 
 def make_ua(mailto: str | None = None, ua_string: str | None = None) -> dict[str, str]:

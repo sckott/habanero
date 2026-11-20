@@ -1,7 +1,6 @@
 import pytest
-from httpx2 import HTTPError
 
-from habanero import Crossref
+from habanero import Crossref, RequestError
 
 cr = Crossref()
 
@@ -104,7 +103,7 @@ def test_works_field_query_with_none_value_is_dropped():
 @pytest.mark.vcr
 def test_works_query_filters_not_allowed_with_dois():
     """works - param: kwargs - query filters not allowed on works/DOI/ route"""
-    with pytest.raises(HTTPError):
+    with pytest.raises(RequestError):
         cr.works(ids="10.1371/journal.pone.0033693", query_author="carl boettiger")
 
 

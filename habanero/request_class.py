@@ -1,30 +1,14 @@
 import math
-import warnings
 
 import httpx2
 from tqdm import tqdm
-from urllib3.exceptions import ConnectTimeoutError
 
-from .exceptions import RequestError
-from .facets import validate_facets
-from .field_queries import validate_field_queries
-from .filterhandler import filter_handler
-from .habanero_utils import (
-    check_json,
-    filter_dict,
-    ifelsestr,
-    make_ua,
-    rename_query_filters,
-)
-from .select import validate_select
-from .sort import validate_sort
+from .request_helpers import _get, build_params
 
 
 class Request:
     """
-    Habanero: request class
-
-    This is the request class for all requests
+    Execute works-list requests, including cursor pagination.
     """
 
     def __init__(
@@ -81,47 +65,20 @@ class Request:
     def payload(self):
         """Validate parameters and build the query string parameters
         that are sent with the request"""
-        filt = filter_handler(self.filters)
-        if isinstance(self.select, list):
-            self.select = ",".join(self.select)
-
-        validate_facets(self.facet)
-        validate_sort(self.sort)
-        validate_select(self.select)
-        fq_keys = [
-            k.replace("query_", "query.", 1).replace("_", "-")
-            for k in filter_dict(self.kwargs)
-        ]
-        validate_field_queries(fq_keys if fq_keys else None)
-
-        if not isinstance(self.cursor, (type(None), str)):
-            raise TypeError("cursor must be of class str")
-
-        if not isinstance(self.cursor_max, (type(None), int)):
-            raise TypeError("cursor_max must be of class int (or None for no cap)")
-
-        payload = {
-            "query": self.query,
-            "filter": filt,
-            "offset": self.offset,
-            "rows": self.limit,
-            "sample": self.sample,
-            "sort": self.sort,
-            "order": self.order,
-            "facet": self.facet,
-            "select": self.select,
-            "cursor": self.cursor,
-        }
-        # convert limit/offset to str before removing None
-        # b/c 0 (zero) is falsey, so that param gets dropped
-        payload["offset"] = ifelsestr(payload["offset"])
-        payload["rows"] = ifelsestr(payload["rows"])
-        # remove params with value None
-        payload = {k: v for k, v in payload.items() if v}
-        # add field queries
-        payload.update(filter_dict(self.kwargs))
-        # rename field queries
-        return rename_query_filters(payload)
+        return build_params(
+            query=self.query,
+            filters=self.filters,
+            offset=self.offset,
+            limit=self.limit,
+            sample=self.sample,
+            sort=self.sort,
+            order=self.order,
+            facet=self.facet,
+            select=self.select,
+            cursor=self.cursor,
+            cursor_max=self.cursor_max,
+            **self.kwargs,
+        )
 
     def do_request(self, should_warn=False):
         payload = self.payload()
@@ -176,32 +133,12 @@ class Request:
             return js
 
     def _req(self, payload, should_warn):
-        try:
-            r = self.client.get(
-                self._url(),
-                params=payload,
-                headers=make_ua(self.mailto, self.ua_string),
-                timeout=self.timeout,
-            )
-            r.raise_for_status()
-        except httpx2.HTTPStatusError:
-            try:
-                f = r.json()
-                raise RequestError(r.status_code, f["message"][0]["message"])
-            except (ValueError, KeyError, IndexError):
-                if should_warn:
-                    mssg = f"{r.status_code}: {r.reason_phrase}"
-                    warnings.warn(mssg, stacklevel=2)
-                    return None
-                else:
-                    r.raise_for_status()
-        except ConnectTimeoutError as e:
-            raise httpx2.ConnectTimeout(str(e)) from e
-        except httpx2.HTTPError as e:
-            raise RuntimeError(e) from e
-        else:
-            if not r:
-                raise RuntimeError("An unknown problem occurred with an HTTP request")
-
-            check_json(r)
-            return r.json()
+        return _get(
+            self._url(),
+            payload,
+            client=self.client,
+            mailto=self.mailto,
+            ua_string=self.ua_string,
+            timeout=self.timeout,
+            should_warn=should_warn,
+        )

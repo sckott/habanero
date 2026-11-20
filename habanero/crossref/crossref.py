@@ -4,11 +4,7 @@ from typing import Any
 
 import httpx2
 
-from ..habanero_utils import (
-    check_filter_kwarg,
-    check_kwargs,
-    check_unknown_kwargs,
-)
+from ..habanero_utils import check_kwargs
 from ..request import request
 from ..request_class import Request
 from ..retry import RetryingClient
@@ -485,8 +481,6 @@ class Crossref:
                 **kwargs,
             )
         else:
-            check_filter_kwarg(kwargs)
-            check_unknown_kwargs(kwargs)
             return Request(
                 self.mailto,
                 self.ua_string,

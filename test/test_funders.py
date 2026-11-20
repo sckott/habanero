@@ -1,7 +1,6 @@
 from typing import no_type_check
 
 import pytest
-from httpx2 import HTTPError
 
 from habanero import Crossref, exceptions
 
@@ -86,7 +85,7 @@ def test_funders_field_queries():
 
 @pytest.mark.vcr
 def test_funders_query_filters_not_allowed_with_dois():
-    with pytest.raises(HTTPError):
+    with pytest.raises(exceptions.RequestError):
         cr.funders(ids="10.13039/100000001", query_container_title="engineering")
 
 

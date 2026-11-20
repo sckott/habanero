@@ -1,7 +1,6 @@
 import pytest
-from httpx2 import HTTPError
 
-from habanero import Crossref
+from habanero import Crossref, RequestError
 
 cr = Crossref()
 
@@ -89,7 +88,7 @@ def test_types_works():
 @pytest.mark.vcr
 def test_types_query_filters_not_allowed_with_typeid():
     """types - param: kwargs - query filters not allowed on types/type/ route"""
-    with pytest.raises(HTTPError):
+    with pytest.raises(RequestError):
         cr.types(ids="journal-article", query_bibliographic="gender")
 
 

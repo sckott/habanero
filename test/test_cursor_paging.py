@@ -124,7 +124,7 @@ def test_cursor_max_must_be_an_int(bad):
 def test_cursor_max_must_be_an_int_ids_route(bad):
     cr, calls = _stub(_ok(["a"], "c1"))
 
-    with pytest.raises(ValueError, match="cursor_max"):
+    with pytest.raises(TypeError, match="cursor_max"):
         cr.members(ids=98, works=True, cursor="*", cursor_max=bad)
     assert calls == []
 
