@@ -1,5 +1,5 @@
 from .request_class import Request
-from .request_helpers import _get, build_params
+from .request_helpers import _get, build_params, validate_agency
 
 
 def request(
@@ -21,6 +21,7 @@ def request(
     agency=False,
     progress_bar=False,
     should_warn=False,
+    response_validator=None,
     **kwargs,
 ):
     """Route collection and ID requests, delegating works lists to Request."""
@@ -49,6 +50,7 @@ def request(
             ua_string=cr.ua_string,
             timeout=cr.timeout,
             should_warn=should_warn,
+            validator=response_validator,
         )
     else:
         if isinstance(ids, str):
@@ -94,6 +96,7 @@ def request(
                     timeout=cr.timeout,
                     should_warn=should_warn,
                     warning_id=ids[i],
+                    validator=validate_agency if agency else response_validator,
                 )
                 coll.append(res)
 

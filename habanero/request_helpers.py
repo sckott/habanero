@@ -1,25 +1,18 @@
 """Shared parameter validation and HTTP handling for Crossref requests."""
 
-import warnings
-
-import httpx2
-from urllib3.exceptions import ConnectTimeoutError
-
-from .exceptions import RequestError
+from .exceptions import ResponseError
 from .facets import validate_facets
 from .field_queries import validate_field_queries
 from .filterhandler import filter_handler
 from .habanero_utils import (
     check_filter_kwarg,
-    check_json,
     check_unknown_kwargs,
     filter_dict,
     ifelsestr,
-    is_json,
     make_ua,
-    parse_json_err,
     rename_query_filters,
 )
+from .http import get_response, response_json
 from .select import validate_select
 from .sort import validate_sort
 
@@ -87,34 +80,52 @@ def _get(
     timeout=None,
     should_warn=False,
     warning_id=None,
+    validator=None,
 ):
-    """Fetch JSON, using the same error policy for every Crossref endpoint.
+    """Fetch a Crossref message, optionally validating fields consumed locally."""
+    response = get_response(
+        url,
+        client=client,
+        params=params,
+        headers=make_ua(mailto, ua_string),
+        timeout=timeout,
+        should_warn=should_warn,
+        warning_id=warning_id,
+        warning_stacklevel=4,
+    )
+    if response is None:
+        return None
+    data = response_json(response)
+    if not isinstance(data, dict) or not isinstance(data.get("message"), dict):
+        raise ResponseError("Expected a Crossref message object", response=response)
+    if validator is not None:
+        validator(data["message"], response)
+    return data
 
-    JSON HTTP errors become RequestError; non-JSON errors retain HTTPStatusError.
-    With should_warn, either HTTP status failure warns and returns None instead.
-    Transport failures are not suppressed.
-    """
-    try:
-        response = client.get(
-            url, params=params, headers=make_ua(mailto, ua_string), timeout=timeout
-        )
-        response.raise_for_status()
-    except httpx2.HTTPStatusError as exc:
-        response = exc.response
-        if should_warn:
-            label = f" on {warning_id}" if warning_id is not None else ""
-            warnings.warn(
-                f"{response.status_code}{label}: {response.reason_phrase}",
-                stacklevel=3,
-            )
-            return None
-        if is_json(response):
-            raise RequestError(response.status_code, parse_json_err(response)) from exc
-        raise
-    except ConnectTimeoutError as exc:
-        raise httpx2.ConnectTimeout(str(exc)) from exc
-    except httpx2.HTTPError as exc:
-        raise RuntimeError(f"HTTP Exception for {url} - {exc}") from exc
 
-    check_json(response)
-    return response.json()
+def validate_work_list(message, response):
+    """Validate only fields required by local pagination and query consumers."""
+    total = message.get("total-results")
+    cursor = message.get("next-cursor")
+    if (
+        not isinstance(message.get("items"), list)
+        or isinstance(total, bool)
+        or not isinstance(total, int)
+        or total < 0
+        or (cursor is not None and not isinstance(cursor, str))
+    ):
+        raise ResponseError("Invalid Crossref works list", response=response)
+
+
+def validate_agency(message, response):
+    agency = message.get("agency")
+    if not isinstance(agency, dict) or not isinstance(agency.get("label"), str):
+        raise ResponseError("Missing registration agency label", response=response)
+
+
+def validate_dois(message, response):
+    items = message.get("items")
+    if not isinstance(items, list) or not all(
+        isinstance(item, dict) and isinstance(item.get("DOI"), str) for item in items
+    ):
+        raise ResponseError("Expected a list of DOI records", response=response)

@@ -5,7 +5,7 @@ import json
 import httpx2
 import pytest
 
-from habanero import Crossref, RequestError
+from habanero import Crossref, NetworkError, RequestError, ResponseError, TimeoutError
 from habanero.request_class import Request
 from habanero.request_helpers import build_params
 
@@ -93,11 +93,13 @@ def test_unexpected_json_errors_do_not_leak_parser_errors(route, stub, body):
 
 
 @pytest.mark.parametrize("body", ["not found", '{"message":'])
-def test_non_json_http_errors_preserve_status_error(route, stub, body):
+def test_non_json_http_errors_are_request_errors(route, stub, body):
     cr, _ = stub(httpx2.Response(404, text=body))
-    with pytest.raises(httpx2.HTTPStatusError) as exc:
+    with pytest.raises(RequestError) as exc:
         route(cr)
     assert exc.value.response.status_code == 404
+    assert exc.value.error == body
+    assert isinstance(exc.value.__cause__, httpx2.HTTPStatusError)
 
 
 @pytest.mark.parametrize(
@@ -120,9 +122,14 @@ def test_warn_suppresses_json_and_non_json_status_errors(route, stub, response):
 def test_transport_errors_are_consistent_and_not_suppressed(route, stub, warn, error):
     cause = error("connection failed")
     cr, _ = stub(cause)
-    with pytest.raises(RuntimeError, match="HTTP Exception for https://") as exc:
+    expected = (
+        TimeoutError if issubclass(error, httpx2.TimeoutException) else NetworkError
+    )
+    with pytest.raises(expected, match="https://") as exc:
         route(cr, warn=warn)
     assert exc.value.__cause__ is cause
+    assert exc.value.request is cause.request
+    assert exc.value.url.startswith("https://")
 
 
 @pytest.mark.parametrize(
@@ -132,9 +139,9 @@ def test_transport_errors_are_consistent_and_not_suppressed(route, stub, warn, e
         httpx2.Response(200, content="missing content type"),
     ],
 )
-def test_successful_non_json_response_raises_request_error(route, stub, response):
+def test_successful_non_json_response_raises_response_error(route, stub, response):
     cr, _ = stub(response)
-    with pytest.raises(RequestError) as exc:
+    with pytest.raises(ResponseError) as exc:
         route(cr)
     assert exc.value.status_code == 200
 

@@ -3,7 +3,7 @@ import math
 import httpx2
 from tqdm import tqdm
 
-from .request_helpers import _get, build_params
+from .request_helpers import _get, build_params, validate_work_list
 
 
 class Request:
@@ -141,4 +141,5 @@ class Request:
             ua_string=self.ua_string,
             timeout=self.timeout,
             should_warn=should_warn,
+            validator=validate_work_list,
         )

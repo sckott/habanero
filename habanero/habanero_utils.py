@@ -5,7 +5,7 @@ from typing import Any
 import httpx2
 
 from . import __version__
-from .exceptions import IncompatibleParameterError, RequestError
+from .exceptions import IncompatibleParameterError, ResponseError
 
 
 def sub_str(x: str | None, n: int = 3) -> str | None:
@@ -56,12 +56,13 @@ def check_unknown_kwargs(kwargs: dict) -> None:
 
 def check_json(x: httpx2.Response) -> None:
     ctype = x.headers.get("Content-Type", "")
-    matched = re.match("application/json", ctype)
-    if matched is None:
-        scode = x.status_code
-        if str(x.text) == "Not implemented.":
-            scode = 400
-        raise RequestError(scode, str(x.text))
+    media_type = ctype.split(";", 1)[0].strip().lower()
+    if media_type != "application/json" and not (
+        media_type.startswith("application/") and media_type.endswith("+json")
+    ):
+        raise ResponseError(
+            f"Expected JSON response, got Content-Type {ctype!r}", response=x
+        )
 
 
 def is_json(x: httpx2.Response) -> bool:
@@ -73,7 +74,11 @@ def is_json(x: httpx2.Response) -> bool:
 
 
 def parse_json_err(x: httpx2.Response) -> str:
-    data = x.json()
+    """Best-effort HTTP error detail; never replace a status error with a parse error."""
+    try:
+        data = x.json()
+    except ValueError:
+        return x.text.strip() or x.reason_phrase
     msg = data.get("message") if isinstance(data, dict) else None
     if isinstance(msg, str):
         return msg

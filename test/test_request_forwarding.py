@@ -3,6 +3,7 @@ from unittest.mock import patch
 import pytest
 
 from habanero import Crossref
+from habanero.request_helpers import validate_dois
 
 
 @pytest.mark.parametrize(
@@ -92,7 +93,9 @@ def test_special_request_options_are_forwarded_by_keyword(method):
         result = ["Crossref"]
     else:
         options = {"sample": 3}
-        expected.update(sample=3, works=True, agency=None)
+        expected.update(
+            sample=3, works=True, agency=None, response_validator=validate_dois
+        )
         path = "/works/"
         payload = {"message": {"items": [{"DOI": "10.1234/example"}]}}
         result = ["10.1234/example"]

@@ -7,6 +7,7 @@ import httpx2
 from ..habanero_utils import check_kwargs
 from ..request import request
 from ..request_class import Request
+from ..request_helpers import validate_dois
 from ..retry import RetryingClient
 from .filters import (
     funders_filter_details,
@@ -1241,6 +1242,7 @@ class Crossref:
             cursor=None,
             cursor_max=None,
             agency=None,
+            response_validator=validate_dois,
             **kwargs,
         )
         return [z["DOI"] for z in res["message"]["items"]]

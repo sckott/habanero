@@ -39,12 +39,23 @@ __license__ = "MIT"
 from .cn import content_negotiation, csl_styles
 from .counts import citation_count
 from .crossref import Crossref, WorksContainer, WorksQuery
-from .exceptions import Error, RequestError
+from .exceptions import (
+    Error,
+    IncompatibleParameterError,
+    NetworkError,
+    RequestError,
+    ResponseError,
+    TimeoutError,
+)
 
 __all__ = [
     "Crossref",
     "Error",
+    "IncompatibleParameterError",
+    "NetworkError",
     "RequestError",
+    "ResponseError",
+    "TimeoutError",
     "WorksContainer",
     "WorksQuery",
     "citation_count",

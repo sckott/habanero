@@ -1,11 +1,10 @@
-import warnings
 from typing import Literal, overload
 
-import httpx2
 from packaging.version import Version
 
 from .cn_formats import cn_format_headers
 from .habanero_utils import make_ua
+from .http import get_response
 
 try:
     import bibtexparser  # type: ignore
@@ -103,17 +102,16 @@ def make_request(
 
     htype = {"Accept": ty_pe}
     head = dict(make_ua(), **htype)
-    r = httpx2.get(url, headers=head, follow_redirects=True, **kwargs)
-
-    # Raise an HTTPError if the status code of the response is 4XX or 5XX
-    # or warn if fail=False
-    if not r.is_success:
-        if fail:
-            r.raise_for_status()
-        else:
-            mssg = f"{r.status_code}: {r.url}"
-            warnings.warn(mssg, stacklevel=2)
-            return None
+    r = get_response(
+        url,
+        headers=head,
+        follow_redirects=True,
+        should_warn=not fail,
+        warning_id=ids,
+        **kwargs,
+    )
+    if r is None:
+        return None
 
     r.encoding = "UTF-8"
     text = r.text

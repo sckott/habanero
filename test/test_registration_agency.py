@@ -1,9 +1,8 @@
 from typing import no_type_check
 
 import pytest
-from httpx2 import HTTPError
 
-from habanero import Crossref
+from habanero import Crossref, RequestError
 
 cr = Crossref()
 
@@ -28,5 +27,5 @@ def test_registration_agency_unicode():
 @pytest.mark.vcr
 def test_registration_agency_bad_request():
     """registration agency - bad request"""
-    with pytest.raises(HTTPError):
+    with pytest.raises(RequestError):
         cr.registration_agency(5)

@@ -5,7 +5,7 @@ import httpx2
 import pytest
 
 import habanero.retry as retry_mod
-from habanero import Crossref, RequestError
+from habanero import Crossref, NetworkError, RequestError, TimeoutError
 from habanero.retry import RetryingClient, retry_after_seconds
 
 WORK = {"status": "ok", "message-type": "work", "message": {"DOI": "10.1/a"}}
@@ -207,12 +207,14 @@ def test_crossref_works_by_id_retries_429(sleeps):
     assert len(sleeps) == 1
 
 
-def test_crossref_by_id_error_after_retries_is_unchanged(sleeps):
+def test_crossref_by_id_error_after_retries_is_request_error(sleeps):
     handler, calls = _sequence(_resp(503))
     cr = Crossref(client=_client(handler), retries=2)
 
-    with pytest.raises(httpx2.HTTPStatusError):
+    with pytest.raises(RequestError) as caught:
         cr.works(ids="10.1/a")
+    assert caught.value.status_code == 503
+    assert isinstance(caught.value.__cause__, httpx2.HTTPStatusError)
     assert len(calls) == 3
 
 
@@ -224,6 +226,47 @@ def test_crossref_warn_still_applies_after_retries_are_exhausted(sleeps):
         res = cr.works(ids=["10.1/a", "10.1/b"], warn=True)
     assert res == [None, None]
     assert len(calls) == 4  # 2 ids x (1 try + 1 retry)
+
+
+@pytest.mark.parametrize("route", ["by_id", "works", "collection", "nested_works"])
+@pytest.mark.parametrize(
+    "error_type, expected",
+    [
+        (httpx2.ReadTimeout, TimeoutError),
+        (httpx2.ConnectError, NetworkError),
+    ],
+)
+def test_crossref_translates_only_the_final_transport_failure(
+    sleeps, route, error_type, expected
+):
+    causes = [error_type(f"attempt {i}") for i in range(3)]
+    handler, calls = _sequence(*causes)
+    with _client(handler) as client:
+        cr = Crossref(client=client, retries=2)
+        with pytest.raises(expected) as caught:
+            if route == "by_id":
+                cr.works(ids="10.1/a", warn=True)
+            elif route == "works":
+                cr.works(warn=True)
+            elif route == "collection":
+                cr.members(warn=True)
+            else:
+                cr.members(ids=98, works=True, warn=True)
+    assert caught.value.__cause__ is causes[-1]
+    assert len(calls) == 3
+    assert sleeps == [1.0, 2.0]
+
+
+def test_crossref_non_transient_transport_error_is_not_retried(sleeps):
+    cause = httpx2.UnsupportedProtocol("ftp://")
+    handler, calls = _sequence(cause)
+    with _client(handler) as client:
+        cr = Crossref(client=client, retries=3)
+        with pytest.raises(NetworkError) as caught:
+            cr.works(ids="10.1/a")
+    assert caught.value.__cause__ is cause
+    assert len(calls) == 1
+    assert sleeps == []
 
 
 def test_crossref_query_route_retries_and_raises_request_error(sleeps):
@@ -278,13 +321,13 @@ def test_crossref_retry_settings_read_on_each_request(sleeps):
     handler, calls = _sequence(_resp(503))
     cr = Crossref(client=_client(handler), retries=0)
 
-    with pytest.raises(httpx2.HTTPStatusError):
+    with pytest.raises(RequestError):
         cr.works(ids="10.1/a")
     assert len(calls) == 1
 
     cr.retries = 2
     cr.backoff_factor = 0.25
-    with pytest.raises(httpx2.HTTPStatusError):
+    with pytest.raises(RequestError):
         cr.works(ids="10.1/a")
     assert len(calls) == 1 + 3
     assert sleeps == [0.25, 0.5]
@@ -294,7 +337,7 @@ def test_crossref_non_retryable_error_is_not_retried(sleeps):
     handler, calls = _sequence(_resp(404))
     cr = Crossref(client=_client(handler))
 
-    with pytest.raises(httpx2.HTTPStatusError):
+    with pytest.raises(RequestError):
         cr.works(ids="10.1/notreal")
     assert len(calls) == 1
     assert sleeps == []

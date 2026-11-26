@@ -1,8 +1,7 @@
 import re
 
-import httpx2
-
-from ..habanero_utils import check_json
+from ..exceptions import ResponseError
+from ..http import get_response, response_json
 
 
 def csl_styles(**kwargs) -> list:
@@ -18,15 +17,28 @@ def csl_styles(**kwargs) -> list:
         cn.csl_styles()
     """
     base = "https://api.github.com/repos/citation-style-language/styles"
-    tt = httpx2.get(base + "/commits?per_page=1", **kwargs)
-    tt.raise_for_status()
-    check_json(tt)
-    commres = tt.json()
+    tt = get_response(base + "/commits?per_page=1", **kwargs)
+    commres = response_json(tt)
+    if (
+        not isinstance(commres, list)
+        or not commres
+        or not isinstance(commres[0], dict)
+        or not isinstance(commres[0].get("sha"), str)
+        or not commres[0]["sha"]
+    ):
+        raise ResponseError("Missing styles commit SHA", response=tt)
     sha = commres[0]["sha"]
-    sty = httpx2.get(base + "/git/trees/" + sha, **kwargs)
-    sty.raise_for_status()
-    check_json(sty)
-    res = sty.json()
+    sty = get_response(base + "/git/trees/" + sha, **kwargs)
+    res = response_json(sty)
+    if (
+        not isinstance(res, dict)
+        or not isinstance(res.get("tree"), list)
+        or not all(
+            isinstance(item, dict) and isinstance(item.get("path"), str)
+            for item in res["tree"]
+        )
+    ):
+        raise ResponseError("Invalid styles tree", response=sty)
     files = [z["path"] for z in res["tree"]]
     matches = [re.search(".csl", g) for g in files]
     csls = [x.string for x in filter(None, matches)]

@@ -2,7 +2,7 @@ Changelog
 =========
 
 DEVELOPMENT VERSION (xx)
---------------------
+------------------------
 * Updated known set of works route filters (#234) (#237) thanks @Ychris12138
 * Renamed a number of arguments in methods/classes that were shadowing built-in names: `input` to `data` in `WorksContainer`; `type` to `route` in `filter_names` and `filter_details`; `format` to `citation_format` in `content_negotiation`; `filter` to `filters` in `Crossref` methods. (#222) (#223)
 * Drop field queries that have values of None in internal method `filter_dict` (#232) thanks @ZacKienzle2
@@ -17,7 +17,8 @@ DEVELOPMENT VERSION (xx)
 * `WorksQuery` now works with `.cursor()`: `execute()` returns what the wrapped `Crossref` method returns (a `dict`, or a list of pages when cursor paging fetched several), iterating yields the items from every page (previously only the first), and `count()` ignores the cursor and makes a single request.
 * Cursor paging fixes: with `warn=True` a failed page no longer raises a `TypeError`, paging stops and the pages retrieved so far are returned; `cursor_max=None` now means no cap (previously a `TypeError`); paging stops if a page comes back empty instead of looping forever.
 * `citation_count()` changes: deprecate `key` parameter in favor of `email` and `email` is required; a DeprecationWarning is thrown if `key` is used; changed the base URL.
-* Crossref collection, by-ID, and paginated requests now share parameter validation and HTTP error handling. JSON HTTP errors consistently raise `RequestError` (including string error messages); non-JSON HTTP errors retain `HTTPStatusError`. `warn=True` now suppresses either kind of HTTP status error on every route, returning `None` for failed requests and keeping earlier cursor pages. Invalid `cursor` and `cursor_max` types consistently raise `TypeError`.
+* Crossref collection, by-ID, and paginated requests now share parameter validation and HTTP error handling. `warn=True` suppresses HTTP status errors on every supported route, returning `None` for failed requests and keeping earlier cursor pages. Invalid `cursor` and `cursor_max` types consistently raise `TypeError`.
+* **Breaking change, intended for the next major release:** all HTTP entry points now raise `RequestError` for unsuccessful HTTP statuses regardless of body format, `NetworkError` for request-execution failures, its `TimeoutError` subclass for timeouts, and `ResponseError` for unusable response content. Translated exceptions chain the original exception. `RequestError` retains its existing arguments, properties and string representation and now exposes `response`. Citation counts check HTTP status before parsing XML. `IncompatibleParameterError` now also inherits from `Error`, while retaining `TypeError` compatibility. See the exceptions documentation for migration instructions. Retry policies and warning-based partial results are unchanged.
 
 2.9.2 (2026-06-17)
 --------------------
