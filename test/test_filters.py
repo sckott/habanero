@@ -120,6 +120,14 @@ def test_filters_kwarg_does_not_raise():
     assert calls[0]["filter"] == "has-full-text:true"
 
 
+def test_filter_handler_does_not_mutate_input():
+    """filter_handler leaves the caller's dict untouched"""
+    filters = {"has_full_text": True, "type": ["journal-article"]}
+    assert filter_handler(filters) == "has-full-text:true,type:journal-article"
+    assert filters == {"has_full_text": True, "type": ["journal-article"]}
+    assert filters["has_full_text"] is True
+
+
 def test_filter_handler_dotted_names():
     """filter names that Crossref spells with a dot"""
     assert filter_handler({"relation_type": "is-preprint-of"}) == (
