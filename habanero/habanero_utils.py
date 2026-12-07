@@ -81,6 +81,10 @@ def parse_json_err(x: httpx2.Response) -> str:
         detail = msg[0].get("message")
         if isinstance(detail, str):
             return detail
+    # some endpoints (e.g., /beta/datacitations) use "reason" instead
+    reason = data.get("reason") if isinstance(data, dict) else None
+    if isinstance(reason, str):
+        return reason
     return "failed to parse error message"
 
 

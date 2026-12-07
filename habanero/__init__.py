@@ -36,6 +36,7 @@ __version__ = "2.9.3.4"
 __author__ = "Scott Chamberlain"
 __license__ = "MIT"
 
+from . import beta
 from .cn import content_negotiation, csl_styles
 from .counts import citation_count
 from .crossref import Crossref, WorksContainer, WorksQuery
@@ -47,6 +48,7 @@ __all__ = [
     "RequestError",
     "WorksContainer",
     "WorksQuery",
+    "beta",
     "citation_count",
     "content_negotiation",
     "csl_styles",

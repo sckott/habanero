@@ -60,6 +60,7 @@ Modules
 
    modules/intro
    modules/crossref
+   modules/beta
    modules/worksquery
    modules/workscontainer
    modules/filters
@@ -71,6 +72,9 @@ Modules
 
 :doc:`modules/crossref`
     The crossref module: core Crossref APIs.
+
+:doc:`modules/beta`
+    The beta module: Crossref API routes still in beta.
 
 :doc:`modules/worksquery`
     The WorksQuery class: querying works from Crossref.
