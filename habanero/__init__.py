@@ -32,15 +32,19 @@ Usage::
 """
 
 __title__ = "habanero"
-__version__ = "2.9.3.4"
 __author__ = "Scott Chamberlain"
 __license__ = "MIT"
 
 from . import beta
+from ._version import __version__
 from .cn import content_negotiation, csl_styles
 from .counts import citation_count
 from .crossref import Crossref, WorksContainer, WorksQuery
 from .exceptions import Error, RequestError
+
+__title__ = "habanero"
+__author__ = "Scott Chamberlain"
+__license__ = "MIT"
 
 __all__ = [
     "Crossref",
@@ -49,6 +53,7 @@ __all__ = [
     "WorksContainer",
     "WorksQuery",
     "beta",
+    "__version__",
     "citation_count",
     "content_negotiation",
     "csl_styles",

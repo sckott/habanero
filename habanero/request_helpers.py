@@ -3,7 +3,6 @@
 import warnings
 
 import httpx2
-from urllib3.exceptions import ConnectTimeoutError
 
 from .exceptions import RequestError
 from .facets import validate_facets
@@ -111,8 +110,7 @@ def _get(
         if is_json(response):
             raise RequestError(response.status_code, parse_json_err(response)) from exc
         raise
-    except ConnectTimeoutError as exc:
-        raise httpx2.ConnectTimeout(str(exc)) from exc
+
     except httpx2.HTTPError as exc:
         raise RuntimeError(f"HTTP Exception for {url} - {exc}") from exc
 

@@ -2,13 +2,13 @@ import warnings
 from typing import Literal, overload
 
 import httpx2
-from packaging.version import Version
 
 from .cn_formats import cn_format_headers
 from .habanero_utils import make_ua
 
 try:
     import bibtexparser  # type: ignore
+    from packaging.version import Version
 except ImportError:
     _has_bibtexparser = False
 else:

@@ -38,11 +38,9 @@ class WorksContainer:
     """
 
     def __init__(self, data) -> None:
-        super().__init__()
         if not data:
             raise ValueError("data len must be > zero")
-        self.__data = data
-        self.works = self.works_handler(self.__data)
+        self.works = self.works_handler(data)
         keys = list(self.works[0].keys())
         for key in keys:
             values = [work.get(key, None) for work in self.works]

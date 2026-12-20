@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx2
 
-from . import __version__
+from ._version import __version__
 from .exceptions import IncompatibleParameterError, RequestError
 
 

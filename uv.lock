@@ -272,20 +272,20 @@ name = "habanero"
 source = { editable = "." }
 dependencies = [
     { name = "httpx2" },
-    { name = "packaging" },
     { name = "tqdm" },
-    { name = "urllib3" },
 ]
 
 [package.optional-dependencies]
 bibtex = [
     { name = "bibtexparser" },
+    { name = "packaging" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "codecov" },
     { name = "docutils" },
+    { name = "packaging" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-recording" },
@@ -306,9 +306,8 @@ dev = [
 requires-dist = [
     { name = "bibtexparser", marker = "extra == 'bibtex'", specifier = ">=2.0.0b7" },
     { name = "httpx2", specifier = ">=2.12.0" },
-    { name = "packaging", specifier = ">=26.2" },
+    { name = "packaging", marker = "extra == 'bibtex'", specifier = ">=26.2" },
     { name = "tqdm", specifier = ">=4.67.3" },
-    { name = "urllib3", specifier = ">=2.7.0,<3.0.0" },
 ]
 provides-extras = ["bibtex"]
 
@@ -316,6 +315,7 @@ provides-extras = ["bibtex"]
 dev = [
     { name = "codecov", specifier = ">=2.1.13" },
     { name = "docutils", specifier = ">=0.21.2" },
+    { name = "packaging", specifier = ">=26.2" },
     { name = "pytest", specifier = ">=9.0.3" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-recording", specifier = ">=0.13.4" },
