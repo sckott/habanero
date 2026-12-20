@@ -12,8 +12,7 @@ test_no_vcr:
 	uv run pytest --disable-recording --cov-report term --cov=habanero test/
 
 docs:
-	cd docs;\
-	make html
+	uv run --group dev make -C docs html
 
 opendocs:
 	open docs/_build/html/index.html
