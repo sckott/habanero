@@ -24,6 +24,7 @@ DEVELOPMENT VERSION (to be v3)
 * Cursor paging fixes: with `warn=True` a failed page no longer raises a `TypeError`, paging stops and the pages retrieved so far are returned; `cursor_max=None` now means no cap (previously a `TypeError`); paging stops if a page comes back empty instead of looping forever.
 * `citation_count()` changes: deprecate `key` parameter in favor of `email` and `email` is required; a DeprecationWarning is thrown if `key` is used; changed the base URL.
 * Crossref collection, by-ID, and paginated requests now share parameter validation and HTTP error handling. JSON HTTP errors consistently raise `RequestError` (including string error messages); non-JSON HTTP errors retain `HTTPStatusError`. `warn=True` now suppresses either kind of HTTP status error on every route, returning `None` for failed requests and keeping earlier cursor pages. Invalid `cursor` and `cursor_max` types consistently raise `TypeError`.
+* **Breaking:** all arguments after `ids` are now keyword-only in `Crossref.works`, `members`, `prefixes`, `funders`, `journals` and `types`, and all arguments to `Crossref.licenses` are keyword-only (it has no `ids`). The positional order differed between methods (e.g., `prefixes` has no `query`), so `cr.works(ids, "ecology")` is now a `TypeError`; write `cr.works(ids, query="ecology")`. `ids` can still be passed positionally.
 
 2.9.2 (2026-06-17)
 --------------------

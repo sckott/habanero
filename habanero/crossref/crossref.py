@@ -225,6 +225,7 @@ class Crossref(BaseClient):
     def works(
         self,
         ids: list[str] | str | None = None,
+        *,
         query: str | None = None,
         filters: dict | None = None,
         offset: float | None = None,
@@ -424,6 +425,7 @@ class Crossref(BaseClient):
     def members(
         self,
         ids: list[str] | str | int | None = None,
+        *,
         query: str | None = None,
         filters: dict | None = None,
         offset: float | None = None,
@@ -544,6 +546,7 @@ class Crossref(BaseClient):
     def prefixes(
         self,
         ids: list[str] | str,
+        *,
         filters: dict | None = None,
         offset: float | None = None,
         limit: float | None = None,
@@ -664,6 +667,7 @@ class Crossref(BaseClient):
     def funders(
         self,
         ids: list[str] | str | None = None,
+        *,
         query: str | None = None,
         filters: dict | None = None,
         offset: float | None = None,
@@ -797,6 +801,7 @@ class Crossref(BaseClient):
     def journals(
         self,
         ids: list[str] | str | None = None,
+        *,
         query: str | None = None,
         filters: dict | None = None,
         offset: float | None = None,
@@ -925,6 +930,7 @@ class Crossref(BaseClient):
     def types(
         self,
         ids: list[str] | str | None = None,
+        *,
         query: str | None = None,
         filters: dict | None = None,
         offset: float | None = None,
@@ -1031,6 +1037,7 @@ class Crossref(BaseClient):
 
     def licenses(
         self,
+        *,
         query: str | None = None,
         offset: float | None = None,
         limit: float | None = None,
