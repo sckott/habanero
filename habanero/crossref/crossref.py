@@ -285,7 +285,10 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :returns: list[dict] when cursor is used, and dict when cursor is not used
+        :returns: a `dict` when `ids` is a single `str` (or not given and no `cursor`);
+            a `list` with one `dict` per id when `ids` is a `list`, even if it has a
+            single item; a `list` of page `dict`s when `cursor` is used, even if one
+            page sufficed
         :rtype: dict | list[dict]
 
         Usage::
@@ -436,7 +439,7 @@ class Crossref(BaseClient):
         progress_bar: bool = False,
         warn: bool = False,
         **kwargs,
-    ) -> dict:
+    ) -> dict | list[dict]:
         """
         Search Crossref members
 
@@ -483,7 +486,11 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :rtype: dict
+        :returns: a `dict` when `ids` is a single `str` or `int` (or not given); a
+            `list` with one `dict` per id when `ids` is a `list`, even if it has a
+            single item. With `works=True` and `cursor`, each response is itself a
+            `list` of pages.
+        :rtype: dict | list[dict]
 
         Usage::
 
@@ -551,7 +558,7 @@ class Crossref(BaseClient):
         progress_bar: bool = False,
         warn: bool = False,
         **kwargs,
-    ) -> dict:
+    ) -> dict | list[dict]:
         """
         Search Crossref prefixes
 
@@ -596,7 +603,11 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :rtype: dict
+        :returns: a `dict` when `ids` is a single `str` or `int` (or not given); a
+            `list` with one `dict` per id when `ids` is a `list`, even if it has a
+            single item. With `works=True` and `cursor`, each response is itself a
+            `list` of pages.
+        :rtype: dict | list[dict]
 
         Usage::
 
@@ -668,7 +679,7 @@ class Crossref(BaseClient):
         progress_bar: bool = False,
         warn: bool = False,
         **kwargs,
-    ) -> dict:
+    ) -> dict | list[dict]:
         """
         Search Crossref funders
 
@@ -719,7 +730,11 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :rtype: dict
+        :returns: a `dict` when `ids` is a single `str` or `int` (or not given); a
+            `list` with one `dict` per id when `ids` is a `list`, even if it has a
+            single item. With `works=True` and `cursor`, each response is itself a
+            `list` of pages.
+        :rtype: dict | list[dict]
 
         Usage::
 
@@ -797,7 +812,7 @@ class Crossref(BaseClient):
         progress_bar: bool = False,
         warn: bool = False,
         **kwargs,
-    ) -> dict:
+    ) -> dict | list[dict]:
         """
         Search Crossref journals
 
@@ -843,7 +858,11 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :rtype: dict
+        :returns: a `dict` when `ids` is a single `str` or `int` (or not given); a
+            `list` with one `dict` per id when `ids` is a `list`, even if it has a
+            single item. With `works=True` and `cursor`, each response is itself a
+            `list` of pages.
+        :rtype: dict | list[dict]
 
         Usage::
 
@@ -921,7 +940,7 @@ class Crossref(BaseClient):
         progress_bar: bool = False,
         warn: bool = False,
         **kwargs,
-    ) -> dict:
+    ) -> dict | list[dict]:
         """
         Search Crossref types
 
@@ -964,7 +983,11 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :rtype: dict
+        :returns: a `dict` when `ids` is a single `str` or `int` (or not given); a
+            `list` with one `dict` per id when `ids` is a `list`, even if it has a
+            single item. With `works=True` and `cursor`, each response is itself a
+            `list` of pages.
+        :rtype: dict | list[dict]
 
         Usage::
 
@@ -1062,7 +1085,7 @@ class Crossref(BaseClient):
         )
         return res
 
-    def registration_agency(self, ids: list[str] | str, **kwargs) -> list:
+    def registration_agency(self, ids: list[str] | str, **kwargs) -> str | list[str]:
         """
         Determine registration agency for DOIs
 
@@ -1070,7 +1093,9 @@ class Crossref(BaseClient):
         :param kwargs: field queries, given as `query_<field>` keyword arguments, e.g.,
             `query_author = "carl boettiger"` (see FieldQueries_). Any other keyword
             argument raises a `TypeError`
-        :rtype: list
+        :returns: the agency label (`str`) when `ids` is a single `str`, or a
+            `list` of agency labels, one per id, when `ids` is a `list`
+        :rtype: str | list[str]
 
         Usage::
 
@@ -1112,12 +1137,9 @@ class Crossref(BaseClient):
             agency=True,
             **kwargs,
         )
-        if not isinstance(res, list):
-            k = []
-            k.append(res)
-        else:
-            k = res
-        return [z["message"]["agency"]["label"] for z in k]
+        if isinstance(res, list):
+            return [z["message"]["agency"]["label"] for z in res]
+        return res["message"]["agency"]["label"]
 
     def random_dois(self, sample: int = 10, **kwargs) -> list:
         """

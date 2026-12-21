@@ -23,19 +23,18 @@ def CNRequest(
     locale: str = "en-US",
     **kwargs,
 ) -> str | list[str | None]:
+    """Fetch citations. A ``str`` id gives a ``str`` (errors raise); a ``list``
+    of ids gives a ``list`` with one entry per id (errors warn, entry is None),
+    whatever its length."""
     if not isinstance(ids, (str, list)):
         raise TypeError("'ids' must be a str or list of str's")
     if isinstance(ids, list) and not all(isinstance(z, str) for z in ids):
         raise TypeError("'ids' must be a str or list of all str's")
 
-    should_split = isinstance(ids, str)
-    if should_split:
-        ids = ids.split()
-
-    if len(ids) == 1:
+    if isinstance(ids, str):
         return make_request(
             url,
-            ids[0],
+            ids,
             fail=True,
             for_mat=citation_format,
             style=style,

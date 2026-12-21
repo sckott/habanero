@@ -12,10 +12,12 @@ def cross_ref():
 def test_cursor(cross_ref):
     """cursor works - basic test"""
     res = cross_ref.works(query="widget", cursor="*", cursor_max=10)
-    assert isinstance(res, dict)
-    assert isinstance(res["message"], dict)
-    assert len(res) == 4
-    assert len(res["message"]) == 6
+    # cursor requests always return a list of pages, even for a single page
+    assert isinstance(res, list)
+    assert len(res) == 1
+    assert isinstance(res[0]["message"], dict)
+    assert len(res[0]) == 4
+    assert len(res[0]["message"]) == 6
 
 
 @pytest.mark.vcr

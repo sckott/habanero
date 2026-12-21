@@ -1,7 +1,9 @@
 import re
 import warnings
 from typing import no_type_check
+from unittest.mock import patch
 
+import httpx2
 import pytest
 from httpx2 import HTTPError
 
@@ -83,6 +85,33 @@ def test_content_negotiation_style():
         ids="10.1126/science.169.3946.635", citation_format="text", style="ieee"
     )
     assert res_apa != res_ieee
+
+
+def _fake_get(url, **kwargs):
+    return httpx2.Response(200, text=f"cite:{url}", request=httpx2.Request("GET", url))
+
+
+def test_content_negotiation_str_id_returns_str():
+    with patch("habanero.cnrequest.httpx2.get", side_effect=_fake_get):
+        res = cn.content_negotiation(ids="10.1/a")
+    assert isinstance(res, str)
+
+
+def test_content_negotiation_str_id_is_not_split_on_whitespace():
+    with patch("habanero.cnrequest.httpx2.get", side_effect=_fake_get) as get:
+        res = cn.content_negotiation(ids="10.1/a b")
+    assert isinstance(res, str)
+    assert get.call_count == 1
+
+
+@pytest.mark.parametrize("n", [1, 2, 3])
+def test_content_negotiation_list_returns_list_of_same_length(n):
+    ids = [f"10.1/{i}" for i in range(n)]
+    with patch("habanero.cnrequest.httpx2.get", side_effect=_fake_get):
+        res = cn.content_negotiation(ids=ids)
+    assert isinstance(res, list)
+    assert len(res) == n
+    assert all(isinstance(r, str) for r in res)
 
 
 # errors

@@ -23,7 +23,13 @@ def request(
     should_warn=False,
     **kwargs,
 ):
-    """Route collection and ID requests, delegating works lists to Request."""
+    """Route collection and ID requests, delegating works lists to Request.
+
+    The return shape depends only on the type of ``ids``, never on how many
+    there are: ``None`` gives a single response; a ``str`` or ``int`` gives
+    the response for that one id; a ``list`` gives a list with one response
+    per id (even if the list has a single item).
+    """
     url = cr.base_url + path
     payload = build_params(
         query=query,
@@ -51,20 +57,18 @@ def request(
             should_warn=should_warn,
         )
     else:
-        if isinstance(ids, str):
-            ids = ids.split()
-        if isinstance(ids, int):
-            ids = [ids]
+        single = isinstance(ids, (str, int))
+        id_list = [ids] if single else list(ids)
 
         coll = []
-        for i in range(len(ids)):
+        for i in range(len(id_list)):
             if works:
                 res = Request(
                     cr.mailto,
                     cr.ua_string,
                     cr.timeout,
                     url,
-                    str(ids[i]) + "/works",
+                    str(id_list[i]) + "/works",
                     query,
                     filters,
                     offset,
@@ -83,7 +87,11 @@ def request(
                 ).do_request(should_warn=should_warn)
                 coll.append(res)
             else:
-                endpt = url + str(ids[i]) + "/agency" if agency else url + str(ids[i])
+                endpt = (
+                    url + str(id_list[i]) + "/agency"
+                    if agency
+                    else url + str(id_list[i])
+                )
                 endpt = endpt.strip("/")
                 res = _get(
                     endpt,
@@ -93,11 +101,11 @@ def request(
                     ua_string=cr.ua_string,
                     timeout=cr.timeout,
                     should_warn=should_warn,
-                    warning_id=ids[i],
+                    warning_id=id_list[i],
                 )
                 coll.append(res)
 
-        if len(coll) == 1:
+        if single:
             coll = coll[0]
 
     return coll

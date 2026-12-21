@@ -8,6 +8,15 @@ from ..request_class import Request
 from .crossref import Crossref
 
 
+def _iter_pages(data: Any) -> Iterator[dict[str, Any]]:
+    """Yield each response page from a (possibly nested) result, skipping None."""
+    if isinstance(data, list):
+        for part in data:
+            yield from _iter_pages(part)
+    elif data is not None:
+        yield data
+
+
 class WorksQuery(Iterable[dict[str, Any]]):
     """
     Query builder for the Crossref API's works endpoint.
@@ -17,8 +26,9 @@ class WorksQuery(Iterable[dict[str, Any]]):
     used.  Calling :meth:`execute` returns the raw Crossref API response, the
     same thing the wrapped :class:`~habanero.Crossref` method returns: a
     ``dict[str, Any]`` (the full envelope including ``message``, ``status``,
-    etc.), or a ``list`` of such dicts, one per page, when :meth:`cursor`
-    paged through several pages.  Calling :meth:`count` returns an ``int``.
+    etc.), or, when :meth:`cursor` is used, a ``list`` of such dicts, one per
+    page (even if there was only one page).  Calling :meth:`count` returns an
+    ``int``.
     Calling :meth:`url` returns a ``str``.
 
     All builder methods (:meth:`query`, :meth:`filters`, :meth:`sort`,
@@ -76,9 +86,11 @@ class WorksQuery(Iterable[dict[str, Any]]):
         self._result = None
 
     def __iter__(self) -> Iterator[dict[str, Any]]:
-        data = self.execute()
-        pages = data if isinstance(data, list) else [data]
-        return (item for page in pages for item in page["message"]["items"])
+        return (
+            item
+            for page in _iter_pages(self.execute())
+            for item in page["message"]["items"]
+        )
 
     def __repr__(self):
         ids_part = f", ids={self._ids!r}" if self._ids else ""
@@ -163,9 +175,7 @@ class WorksQuery(Iterable[dict[str, Any]]):
         for the first one is returned.
         """
         ids = self._ids
-        if isinstance(ids, str):
-            ids = ids.split()
-        elif isinstance(ids, int):
+        if isinstance(ids, (str, int)):
             ids = [ids]
 
         if self._endpoint == "works":
@@ -227,7 +237,7 @@ class WorksQuery(Iterable[dict[str, Any]]):
         """Run the query and return the raw response.
 
         Returns a ``dict``, or a ``list`` of ``dict`` (one per page) when
-        :meth:`cursor` paged through several pages.
+        :meth:`cursor` is used, even if a single page sufficed.
         """
         if self._result is None:
             result = self._call_method()

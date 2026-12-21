@@ -81,6 +81,12 @@ class Request:
         )
 
     def do_request(self, should_warn=False):
+        """Run the request.
+
+        Without a cursor this returns a single response dict. With a cursor it
+        always returns a list of page responses, even if one page sufficed.
+        Returns None if the (first) request failed and ``should_warn`` is set.
+        """
         payload = self.payload()
 
         js = self._req(payload=payload, should_warn=should_warn)
@@ -130,7 +136,7 @@ class Request:
                     pbar.close()
             return res
         else:
-            return js
+            return [js] if self.cursor is not None else js
 
     def _req(self, payload, should_warn):
         return _get(

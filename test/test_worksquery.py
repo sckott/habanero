@@ -275,12 +275,14 @@ def test_worksquery_cursor_iter_respects_cursor_max():
     assert [w["DOI"] for w in query] == list("abcd")
 
 
-def test_worksquery_cursor_single_page_is_a_dict_and_iterates():
-    """WorksQuery: a cursor query that fits in one page returns a dict"""
+def test_worksquery_cursor_single_page_is_a_list_and_iterates():
+    """WorksQuery: a cursor query that fits in one page still returns a list"""
     stub, _ = _paged_stub(["a", "b"])
     query = WorksQuery(stub).query("x").limit(2).cursor("*", cursor_max=10)
 
-    assert isinstance(query.execute(), dict)
+    res = query.execute()
+    assert isinstance(res, list)
+    assert len(res) == 1
     assert [w["DOI"] for w in query] == ["a", "b"]
 
 

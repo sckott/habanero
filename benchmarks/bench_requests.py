@@ -59,8 +59,8 @@ def scenario_cursor(cr: Crossref, dois: list[str]) -> int:
     res = cr.works(
         query="ecology", cursor="*", limit=50, cursor_max=250, select="DOI,title"
     )
-    # one response per page when paging; a single dict if everything fit in one
-    return len(res) if isinstance(res, list) else 1
+    # cursor requests always return a list with one response per page
+    return len(res)
 
 
 SCENARIOS = {"by_ids": scenario_by_ids, "cursor": scenario_cursor}

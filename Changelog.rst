@@ -1,7 +1,7 @@
 Changelog
 =========
 
-DEVELOPMENT VERSION (xx)
+DEVELOPMENT VERSION (to be v3)
 --------------------
 * New `beta` module for Crossref API routes still in beta: `from habanero import beta`, then `beta.Beta(mailto=...).data_citations()` for the data citation endpoint, the replacement for Event Data (#227)
 * Removed vestigial code: unused modules `noworks.py` and `response.py`, an unreachable `urllib3` `ConnectTimeoutError` handler, and an unused attribute and `super().__init__()` call in `WorksContainer`.
@@ -18,7 +18,9 @@ DEVELOPMENT VERSION (xx)
 * `WorksQuery.filter()` renamed to `WorksQuery.filters()` to match the `filters` parameter of `Crossref` methods. Also fixed a bug where `execute()`, `count()` and iteration raised an `IncompatibleParameterError` for any query that used it.
 * Drop `api_key` parameter from `Crossref` class; that parameter was not used; and there's no API key for the public portion of the Crossref API.
 * Change base URL used in `content_negotiation` to use `https` scheme intead of `http`.
-* `WorksQuery` now works with `.cursor()`: `execute()` returns what the wrapped `Crossref` method returns (a `dict`, or a list of pages when cursor paging fetched several), iterating yields the items from every page (previously only the first), and `count()` ignores the cursor and makes a single request.
+* **Breaking:** return types no longer depend on how many ids or pages you get back. Now the type of `ids` decides: a single `str` (or `int`) returns one result (`dict`), and a `list` returns a `list` with one result per id, *even when the list has one item* (previously a one-item list returned a bare `dict`). This applies to `works`, `members`, `prefixes`, `funders`, `journals`, `types`, and `registration_agency` (a `str` now returns a `str` label instead of a one-item list; a `list` returns a `list` of labels) and `content_negotiation` (a `str` returns a `str`; a `list` always returns a `list`, with `None` for failures, and warns rather than raises for each failure). Requests using `cursor` now always return a `list` of pages, even if a single page was enough (previously a bare `dict`).
+* **Breaking:** string `ids` are no longer split on whitespace. `ids="10.1/a 10.1/b"` used to be silently treated as two ids; it is now one id. Pass a `list` for many ids.
+* `WorksQuery` now works with `.cursor()`: `execute()` returns what the wrapped `Crossref` method returns (a `list` of pages), iterating yields the items from every page (previously only the first), and `count()` ignores the cursor and makes a single request.
 * Cursor paging fixes: with `warn=True` a failed page no longer raises a `TypeError`, paging stops and the pages retrieved so far are returned; `cursor_max=None` now means no cap (previously a `TypeError`); paging stops if a page comes back empty instead of looping forever.
 * `citation_count()` changes: deprecate `key` parameter in favor of `email` and `email` is required; a DeprecationWarning is thrown if `key` is used; changed the base URL.
 * Crossref collection, by-ID, and paginated requests now share parameter validation and HTTP error handling. JSON HTTP errors consistently raise `RequestError` (including string error messages); non-JSON HTTP errors retain `HTTPStatusError`. `warn=True` now suppresses either kind of HTTP status error on every route, returning `None` for failed requests and keeping earlier cursor pages. Invalid `cursor` and `cursor_max` types consistently raise `TypeError`.

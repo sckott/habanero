@@ -49,6 +49,9 @@ line-length = 88
 
 exclude = ["build", "dist"]
 
+[tool.ty.src]
+exclude = ["benchmarks"]
+
 [project.optional-dependencies]
 bibtex = ["bibtexparser>=2.0.0b7", "packaging>=26.2"]
 

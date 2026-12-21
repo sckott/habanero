@@ -1,9 +1,33 @@
+from typing import overload
+
 from ..cnrequest import CNRequest
 from .constants import CN_BASE_URL
 
 
+@overload
 def content_negotiation(
     ids: str,
+    citation_format: str = ...,
+    style: str = ...,
+    locale: str = ...,
+    url: str = ...,
+    **kwargs,
+) -> str: ...
+
+
+@overload
+def content_negotiation(
+    ids: list[str],
+    citation_format: str = ...,
+    style: str = ...,
+    locale: str = ...,
+    url: str = ...,
+    **kwargs,
+) -> list[str | None]: ...
+
+
+def content_negotiation(
+    ids: str | list[str],
     citation_format: str = "bibtex",
     style: str = "apa",
     locale: str = "en-US",
@@ -15,8 +39,9 @@ def content_negotiation(
 
     Supports DOIs from Crossref, Datacite and Medra
 
-    :param ids: required. a single DOI or many DOIs, each a string. If many
-        passed in, do so in a list
+    :param ids: required. a single DOI (a string) or many DOIs (a list of
+        strings). A string is always treated as one DOI; it is not split on
+        whitespace.
     :param citation_format: Name of the format. One of "rdf-xml", "turtle", "citeproc-json",
         "citeproc-json-ish", "text", "ris", "bibtex" (Default), "crossref-xml",
         "datacite-xml","bibentry", or "crossref-tdm"
@@ -26,15 +51,18 @@ def content_negotiation(
     :param locale: Language locale. See `locale.locale_alias`
     :param url: Base URL for the content negotiation request. Default: `https://doi.org`
     :param kwargs: any additional arguments will be passed on to `httpx2.get`
-    :rtype: str, which can be parsed to various formats depending on what
-        format you request (e.g., JSON vs. XML vs. bibtex)
+    :returns: a `str` when `ids` is a `str`, or a `list` with one entry per
+        DOI (`None` for DOIs that failed) when `ids` is a `list`, even if the
+        list has only one DOI. The strings can be parsed to various formats
+        depending on what format you request (e.g., JSON vs. XML vs. bibtex)
+    :rtype: str | list[str | None]
 
     See https://citation.crosscite.org/docs.html for details
 
-    To make for a nicer user experience, when more than one DOI is passed to
+    To make for a nicer user experience, when a list of DOIs is passed to
     `ids` we'll throw a warning instead of stopping with an error to be able
-    to try to fetch data for all DOIs given. When only one DOI is passed to
-    `ids` we will fail with error message. A UserWarning is thrown when a DOI
+    to try to fetch data for all DOIs given. When a single DOI string is passed
+    to `ids` we will fail with error message. A UserWarning is thrown when a DOI
     is not found or there's a problem with fetching the citation for a DOI.
     You can suppress these warnings with :code:`warnings.filterwarnings('ignore')`.
 

@@ -89,7 +89,7 @@ def test_special_request_options_are_forwarded_by_keyword(method):
         expected.update(ids=options["ids"], agency=True)
         path = "/works/"
         payload = {"message": {"agency": {"label": "Crossref"}}}
-        result = ["Crossref"]
+        result = "Crossref"
     else:
         options = {"sample": 3}
         expected.update(sample=3, works=True, agency=None)
