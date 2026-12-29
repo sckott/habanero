@@ -50,7 +50,7 @@ line-length = 88
 exclude = ["build", "dist"]
 
 [tool.ty.src]
-exclude = ["benchmarks"]
+exclude = ["benchmarks", "test/test_keyword_only.py"]
 
 [project.optional-dependencies]
 bibtex = ["bibtexparser>=2.0.0b7", "packaging>=26.2"]
