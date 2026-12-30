@@ -70,6 +70,14 @@ Or build it yourself locally
     make install
 
 
+Citation
+========
+
+If you use habanero in your research, please cite it. A
+machine-readable ``CITATION.cff`` file is provided in this repository,
+so you can use the "Cite this repository" button on GitHub to export
+the citation in BibTeX or APA format.
+
 Meta
 ====
 
