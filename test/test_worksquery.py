@@ -149,6 +149,27 @@ def test_worksquery_url_matches_actual_request(build):
     assert urls[0] == printed
 
 
+@pytest.mark.parametrize(
+    "endpoint", ["journals", "members", "funders", "prefixes", "types"]
+)
+def test_worksquery_keeps_original_ids(endpoint):
+    stub, urls = _stub_urls()
+    ids = ["98", "99"]
+    query = getattr(WorksQuery(stub), endpoint)(ids)
+    first_url = query.url
+
+    query.execute()
+    ids[:] = ["100"]
+
+    # The URL and a new request derived from the cached query must agree.
+    assert query.url == first_url
+    query.limit(1).execute()
+    assert [httpx2.URL(url).path for url in urls] == [
+        f"/{endpoint}/98/works",
+        f"/{endpoint}/99/works",
+    ] * 2
+
+
 def test_worksquery_url_does_not_mutate_filters():
     """WorksQuery: building the url or executing leaves stored filters intact"""
     stub, _ = _stub_urls()
