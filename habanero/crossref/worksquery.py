@@ -104,35 +104,26 @@ class WorksQuery(Iterable[dict[str, Any]]):
         clone._result = None  # fresh clone shouldn't inherit cached results
         return clone
 
-    def journals(self, ids=None) -> "WorksQuery":
+    def _with_endpoint(self, endpoint: str, ids) -> "WorksQuery":
         clone = self._clone()
-        clone._endpoint = "journals"
-        clone._ids = ids
+        clone._endpoint = endpoint
+        clone._ids = ids.copy() if isinstance(ids, list) else ids
         return clone
+
+    def journals(self, ids=None) -> "WorksQuery":
+        return self._with_endpoint("journals", ids)
 
     def members(self, ids=None) -> "WorksQuery":
-        clone = self._clone()
-        clone._endpoint = "members"
-        clone._ids = ids
-        return clone
+        return self._with_endpoint("members", ids)
 
     def funders(self, ids=None) -> "WorksQuery":
-        clone = self._clone()
-        clone._endpoint = "funders"
-        clone._ids = ids
-        return clone
+        return self._with_endpoint("funders", ids)
 
     def prefixes(self, ids=None) -> "WorksQuery":
-        clone = self._clone()
-        clone._endpoint = "prefixes"
-        clone._ids = ids
-        return clone
+        return self._with_endpoint("prefixes", ids)
 
     def types(self, ids=None) -> "WorksQuery":
-        clone = self._clone()
-        clone._endpoint = "types"
-        clone._ids = ids
-        return clone
+        return self._with_endpoint("types", ids)
 
     def query(self, q: str | None = None, **kwargs) -> "WorksQuery":
         updates = {}
