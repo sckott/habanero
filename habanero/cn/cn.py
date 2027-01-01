@@ -59,11 +59,11 @@ def content_negotiation(
 
     See https://citation.crosscite.org/docs.html for details
 
-    To make for a nicer user experience, when a list of DOIs is passed to
-    `ids` we'll throw a warning instead of stopping with an error to be able
-    to try to fetch data for all DOIs given. When a single DOI string is passed
-    to `ids` we will fail with error message. A UserWarning is thrown when a DOI
-    is not found or there's a problem with fetching the citation for a DOI.
+    For a list of DOIs, if a request times out or returns an HTTP error,
+    we emit a `UserWarning`, put `None` at that position and try the next DOI.
+    For a single DOI string, we raise the error. Other exceptions propagate.
+    Requests run one at a time without retries. The `timeout` argument applies
+    to each request, so waits can add up across a slow list.
     You can suppress these warnings with :code:`warnings.filterwarnings('ignore')`.
 
     Usage::
