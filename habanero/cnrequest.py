@@ -102,7 +102,13 @@ def make_request(
 
     htype = {"Accept": ty_pe}
     head = dict(make_ua(), **htype)
-    r = httpx2.get(url, headers=head, follow_redirects=True, **kwargs)
+    try:
+        r = httpx2.get(url, headers=head, follow_redirects=True, **kwargs)
+    except httpx2.TimeoutException as exc:
+        if fail:
+            raise
+        warnings.warn(f"{type(exc).__name__}: {ids}", stacklevel=2)
+        return None
 
     # Raise an HTTPError if the status code of the response is 4XX or 5XX
     # or warn if fail=False
