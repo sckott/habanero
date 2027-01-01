@@ -114,6 +114,102 @@ def test_content_negotiation_list_returns_list_of_same_length(n):
     assert all(isinstance(r, str) for r in res)
 
 
+@pytest.fixture
+def cn_get():
+    with patch("habanero.cnrequest.httpx2.get") as get:
+        yield get
+
+
+def test_content_negotiation_continues_after_read_timeout(cn_get):
+    ids = ["10.5167/UZH-30455", "10.5167/UZH-49216", "10.5167/UZH-503"]
+    cn_get.side_effect = [
+        httpx2.Response(200, text="first"),
+        httpx2.ReadTimeout("slow"),
+        httpx2.Response(200, text="third"),
+    ]
+    with pytest.warns(UserWarning) as caught:
+        res = cn.content_negotiation(ids=ids, citation_format="text", timeout=2.5)
+
+    assert [(c.args[0], c.kwargs["timeout"]) for c in cn_get.call_args_list] == [
+        (f"https://doi.org/{doi}", 2.5) for doi in ids
+    ]
+    assert res == ["first", None, "third"]
+    assert len(caught) == 1
+    assert str(caught[0].message) == f"ReadTimeout: {ids[1]}"
+
+
+def test_content_negotiation_singleton_list_timeout(cn_get):
+    cn_get.side_effect = httpx2.ConnectTimeout("slow")
+    with pytest.warns(UserWarning) as caught:
+        res = cn.content_negotiation(ids=["10.1/a"], citation_format="text")
+    cn_get.assert_called_once()
+    assert res == [None]
+    assert [str(w.message) for w in caught] == ["ConnectTimeout: 10.1/a"]
+
+
+def test_content_negotiation_multiple_timeouts(cn_get):
+    cn_get.side_effect = [
+        httpx2.ConnectTimeout("slow"),
+        httpx2.ReadTimeout("slow"),
+        httpx2.Response(200, text="third"),
+    ]
+    with pytest.warns(UserWarning) as caught:
+        res = cn.content_negotiation(
+            ids=["10.1/a", "10.1/b", "10.1/c"], citation_format="text"
+        )
+    assert cn_get.call_count == 3
+    assert res == [None, None, "third"]
+    assert [str(w.message) for w in caught] == [
+        "ConnectTimeout: 10.1/a",
+        "ReadTimeout: 10.1/b",
+    ]
+
+
+@pytest.mark.parametrize(
+    "ids, error",
+    [
+        ("10.1/a", httpx2.ConnectTimeout("slow")),
+        (["10.1/a"], httpx2.UnsupportedProtocol("ftp://")),
+        (["10.1/a"], TypeError("bad argument")),
+    ],
+)
+def test_content_negotiation_propagates_get_error(cn_get, ids, error):
+    cn_get.side_effect = error
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(type(error)) as exc:
+            cn.content_negotiation(ids=ids, citation_format="text")
+    cn_get.assert_called_once()
+    assert exc.value is error
+    assert not caught
+
+
+def test_content_negotiation_404(cn_get):
+    request = httpx2.Request("GET", "https://doi.org/10.1/a")
+    cn_get.return_value = httpx2.Response(404, request=request)
+    with pytest.raises(httpx2.HTTPStatusError):
+        cn.content_negotiation(ids="10.1/a", citation_format="text")
+    with pytest.warns(UserWarning, match="404: https://doi.org/10.1/a"):
+        res = cn.content_negotiation(ids=["10.1/a"], citation_format="text")
+    assert res == [None]
+
+
+@pytest.mark.parametrize(
+    "ids, citation_format, error",
+    [
+        (42, "text", TypeError),
+        (["10.1/a", None], "text", TypeError),
+        (["10.1/a"], "unknown", KeyError),
+    ],
+)
+def test_content_negotiation_invalid_input_before_get(
+    cn_get, ids, citation_format, error
+):
+    with pytest.raises(error):
+        cn.content_negotiation(ids=ids, citation_format=citation_format)
+    cn_get.assert_not_called()
+
+
 # errors
 @no_type_check
 def test_content_negotiation_ids_missing():
